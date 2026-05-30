@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Clan Wars — Village Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --gold: #f5c842;
+  --gold-dark: #c9922a;
+  --elixir: #e040fb;
+  --elixir-dark: #9c27b0;
+  --dark-elixir: #5c6bc0;
+  --gem: #4caf50;
+  --hp-green: #4caf50;
+  --hp-orange: #ff9800;
+  --hp-red: #f44336;
+  --ui-bg: rgba(20,14,5,0.92);
+  --ui-border: rgba(245,200,66,0.35);
+  --panel-bg: linear-gradient(160deg,#2a1a05 0%,#1a0f02 100%);
+  --btn-primary: linear-gradient(135deg,#f5c842,#c9922a);
+  --btn-shadow: 0 4px 15px rgba(245,200,66,0.4);
+  --text-primary: #fff8e7;
+  --text-secondary: #c8a96e;
+  --grass-light: #5db85d;
+  --grass-dark: #4a9e4a;
+  --water: #3d9be0;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: #2a5c1a;
+  overflow: hidden;
+  width: 100vw;
+  height: 100vh;
+  color: var(--text-primary);
+  user-select: none;
+}
+
+/* ─── CANVAS ─────────────────────────────────────────── */
+#gameCanvas {
+  display: block;
+  position: absolute;
+  top: 0; left: 0;
+  cursor: default;
+}
+
+/* ─── TOP HUD ─────────────────────────────────────────── */
+#top-hud {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 64px;
+  background: var(--ui-bg);
+  border-bottom: 2px solid var(--ui-border);
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 12px;
+  z-index: 100;
+  backdrop-filter: blur(8px);
+}
+
+.res-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--ui-border);
+  border-radius: 24px;
+  padding: 5px 14px 5px 8px;
+  min-width: 110px;
+}
+
+.res-icon { font-size: 20px; line-height:1; }
+.res-label { font-size: 11px; color: var(--text-secondary); font-weight:700; letter-spacing:.5px; }
+.res-value { font-size: 14px; font-weight: 800; color: var(--text-primary); }
+
+#player-info {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.trophy-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(245,200,66,0.15);
+  border: 1px solid var(--gold);
+  border-radius: 24px;
+  padding: 5px 14px 5px 8px;
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--gold);
+}
+
+.th-level {
+  background: var(--btn-primary);
+  color: #1a0f02;
+  border-radius: 50%;
+  width: 36px; height: 36px;
+  display: flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:15px;
+  box-shadow: 0 2px 8px rgba(245,200,66,0.5);
+}
+
+/* ─── BOTTOM BAR ──────────────────────────────────────── */
+#bottom-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: 90px;
+  background: var(--ui-bg);
+  border-top: 2px solid var(--ui-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  z-index: 100;
+  backdrop-filter: blur(8px);
+  padding: 0 16px;
+}
+
+.action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 16px;
+  background: rgba(255,255,255,0.06);
+  border: 1.5px solid var(--ui-border);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.18s;
+  min-width: 72px;
+  color: var(--text-primary);
+  font-family: 'Nunito', sans-serif;
+}
+
+.action-btn:hover {
+  background: rgba(245,200,66,0.12);
+  border-color: var(--gold);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(245,200,66,0.2);
+}
+
+.action-btn.active {
+  background: rgba(245,200,66,0.2);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(245,200,66,0.3);
+}
+
+.action-btn .btn-icon { font-size: 26px; line-height:1; }
+.action-btn .btn-label { font-size: 11px; font-weight: 800; letter-spacing:.3px; color: var(--text-secondary); }
+
+#attack-btn {
+  background: linear-gradient(135deg, rgba(220,50,50,0.3), rgba(180,30,30,0.4));
+  border-color: #e05050;
+  padding: 8px 24px;
+}
+#attack-btn:hover {
+  background: linear-gradient(135deg, rgba(220,50,50,0.5), rgba(180,30,30,0.6));
+  border-color: #ff6666;
+  box-shadow: 0 4px 20px rgba(220,50,50,0.4);
+}
+#attack-btn .btn-icon { font-size:30px; }
+
+/* ─── PANELS ──────────────────────────────────────────── */
+.panel-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+  animation: fadeIn .2s ease;
+}
+
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+@keyframes slideUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+@keyframes popIn { from{opacity:0;transform:scale(0.85)} to{opacity:1;transform:scale(1)} }
+@keyframes floatUp { from{opacity:1;transform:translateY(0)} to{opacity:0;transform:translateY(-60px)} }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+@keyframes spin { to{transform:rotate(360deg)} }
+
+.panel {
+  background: var(--panel-bg);
+  border: 2px solid var(--ui-border);
+  border-radius: 20px;
+  padding: 28px 32px;
+  min-width: 340px;
+  max-width: 520px;
+  width: 90vw;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.05);
+  animation: slideUp .25s ease;
+}
+
+.panel h2 {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 22px;
+  color: var(--gold);
+  text-align: center;
+  margin-bottom: 20px;
+  text-shadow: 0 0 20px rgba(245,200,66,0.5);
+}
+
+.panel-close {
+  position: absolute;
+  top: 12px; right: 16px;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 22px;
+  cursor: pointer;
+  line-height:1;
+}
+.panel-close:hover { color: #fff; }
+
+/* ─── SHOP GRID ───────────────────────────────────────── */
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  max-height: 380px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.shop-item {
+  background: rgba(255,255,255,0.04);
+  border: 1.5px solid var(--ui-border);
+  border-radius: 12px;
+  padding: 12px 8px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .18s;
+}
+
+.shop-item:hover {
+  background: rgba(245,200,66,0.1);
+  border-color: var(--gold);
+  transform: translateY(-2px);
+}
+
+.shop-item.selected {
+  border-color: var(--gold);
+  background: rgba(245,200,66,0.15);
+  box-shadow: 0 0 0 2px rgba(245,200,66,0.3);
+}
+
+.shop-item .s-icon { font-size: 28px; margin-bottom: 4px; }
+.shop-item .s-name { font-size: 11px; font-weight: 800; color: var(--text-primary); }
+.shop-item .s-cost { font-size: 11px; color: var(--gold); font-weight: 700; margin-top: 2px; }
+.shop-item .s-size { font-size: 10px; color: var(--text-secondary); }
+
+/* ─── BARRACKS PANEL ──────────────────────────────────── */
+.troop-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.troop-card {
+  background: rgba(255,255,255,0.04);
+  border: 1.5px solid var(--ui-border);
+  border-radius: 12px;
+  padding: 12px 8px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .18s;
+  position: relative;
+}
+
+.troop-card:hover { border-color: var(--elixir); background: rgba(224,64,251,0.1); }
+.troop-card .t-icon { font-size: 30px; }
+.troop-card .t-name { font-size: 11px; font-weight: 800; }
+.troop-card .t-count { 
+  position:absolute; top:6px; right:8px;
+  background: var(--elixir); color:#fff;
+  border-radius:10px; padding:1px 6px; font-size:10px; font-weight:800;
+}
+.troop-card .t-cost { font-size:10px; color:var(--elixir); }
+.troop-card .t-stats { font-size:9px; color:var(--text-secondary); margin-top:2px; }
+
+.train-btn {
+  width:100%;
+  padding: 11px;
+  background: linear-gradient(135deg,#e040fb,#9c27b0);
+  border: none;
+  border-radius: 10px;
+  color: #fff;
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+  font-family: 'Nunito', sans-serif;
+  transition: all .18s;
+  box-shadow: 0 4px 15px rgba(224,64,251,0.3);
+}
+.train-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(224,64,251,0.5); }
+.train-btn:disabled { opacity:0.4; cursor:not-allowed; transform:none; }
+
+/* ─── ARMY DISPLAY ────────────────────────────────────── */
+#army-bar {
+  position: fixed;
+  bottom: 94px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  z-index: 99;
+  display: none;
+}
+
+.army-troop {
+  background: rgba(20,14,5,0.85);
+  border: 2px solid var(--elixir);
+  border-radius: 12px;
+  padding: 6px 10px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .15s;
+  min-width: 54px;
+}
+
+.army-troop:hover, .army-troop.selected {
+  background: rgba(224,64,251,0.25);
+  transform: translateY(-3px);
+  box-shadow: 0 4px 16px rgba(224,64,251,0.4);
+}
+
+.army-troop .at-icon { font-size: 22px; }
+.army-troop .at-count { font-size: 12px; font-weight:800; color:var(--elixir); }
+
+/* ─── ATTACK MODE UI ──────────────────────────────────── */
+#attack-hud {
+  display: none;
+  position: fixed;
+  top: 68px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.7);
+  border: 2px solid rgba(220,50,50,0.5);
+  border-radius: 30px;
+  padding: 8px 24px;
+  z-index: 101;
+  font-size: 15px;
+  font-weight: 800;
+  color: #ff9999;
+  display: none;
+  align-items: center;
+  gap: 16px;
+  backdrop-filter: blur(6px);
+}
+
+#attack-timer { font-size: 22px; color: #fff; font-family: 'Cinzel Decorative', serif; }
+#attack-stars { font-size: 24px; letter-spacing: 4px; }
+#attack-pct { color: var(--text-secondary); }
+
+/* ─── RESULT OVERLAY ──────────────────────────────────── */
+.stars-display {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  font-size: 48px;
+  margin: 16px 0;
+}
+
+.star-filled { animation: popIn .3s ease forwards; }
+.star-empty { opacity: 0.3; }
+
+.loot-display {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin: 16px 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.loot-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 20px;
+  padding: 6px 16px;
+}
+
+/* ─── BIG BUTTONS ─────────────────────────────────────── */
+.big-btn {
+  width: 100%;
+  padding: 13px;
+  background: var(--btn-primary);
+  border: none;
+  border-radius: 12px;
+  color: #1a0f02;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 900;
+  font-size: 16px;
+  cursor: pointer;
+  box-shadow: var(--btn-shadow);
+  transition: all .18s;
+  margin-top: 8px;
+}
+
+.big-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(245,200,66,0.5); }
+
+.secondary-btn {
+  width: 100%;
+  padding: 11px;
+  background: rgba(255,255,255,0.07);
+  border: 1.5px solid var(--ui-border);
+  border-radius: 12px;
+  color: var(--text-secondary);
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all .18s;
+  margin-top: 6px;
+}
+.secondary-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+/* ─── BUILDING TOOLTIP ────────────────────────────────── */
+#tooltip {
+  position: fixed;
+  background: var(--ui-bg);
+  border: 1.5px solid var(--ui-border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 12px;
+  z-index: 150;
+  pointer-events: none;
+  display: none;
+  min-width: 140px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+}
+#tooltip .tt-name { font-weight:900; font-size:14px; color:var(--gold); margin-bottom:4px; }
+#tooltip .tt-row { display:flex; justify-content:space-between; gap:16px; color:var(--text-secondary); }
+#tooltip .tt-row span:last-child { color:var(--text-primary); font-weight:700; }
+
+/* ─── FLOAT TEXT ──────────────────────────────────────── */
+.float-text {
+  position: fixed;
+  font-weight: 900;
+  font-size: 16px;
+  pointer-events: none;
+  z-index: 300;
+  animation: floatUp 1.2s ease forwards;
+}
+
+/* ─── NOTIFICATION ────────────────────────────────────── */
+#notif {
+  position: fixed;
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(20,14,5,0.95);
+  border: 1.5px solid var(--gold);
+  border-radius: 20px;
+  padding: 8px 20px;
+  font-size: 13px;
+  font-weight:700;
+  z-index: 250;
+  display: none;
+  animation: fadeIn .2s ease;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+/* ─── UPGRADE PROGRESS BARS ───────────────────────────── */
+.upgrade-bar {
+  height: 3px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 2px;
+  margin-top: 4px;
+  overflow: hidden;
+}
+.upgrade-fill {
+  height: 100%;
+  background: var(--btn-primary);
+  border-radius: 2px;
+  transition: width 0.3s;
+}
+
+/* ─── SCROLLBAR ───────────────────────────────────────── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--ui-border); border-radius: 4px; }
+
+/* ─── PLACE MODE CURSOR ───────────────────────────────── */
+.placing #gameCanvas { cursor: crosshair; }
+.attack-mode #gameCanvas { cursor: crosshair; }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- TOP HUD -->
+<div id="top-hud">
+  <div class="res-pill">
+    <span class="res-icon">🥇</span>
+    <div>
+      <div class="res-label">GOLD</div>
+      <div class="res-value" id="res-gold">5,000</div>
+    </div>
+  </div>
+  <div class="res-pill">
+    <span class="res-icon">🟣</span>
+    <div>
+      <div class="res-label">ELIXIR</div>
+      <div class="res-value" id="res-elixir">5,000</div>
+    </div>
+  </div>
+  <div class="res-pill">
+    <span class="res-icon">🔮</span>
+    <div>
+      <div class="res-label">DARK</div>
+      <div class="res-value" id="res-dark">150</div>
+    </div>
+  </div>
+  <div id="player-info">
+    <div class="trophy-pill">🏆 <span id="res-trophies">420</span></div>
+    <div class="th-level" id="th-level-display">8</div>
+  </div>
+</div>
+
+<!-- ATTACK HUD -->
+<div id="attack-hud">
+  <span>⚔️ BATTLE</span>
+  <span id="attack-timer">3:00</span>
+  <span id="attack-stars">☆☆☆</span>
+  <span id="attack-pct">0%</span>
+  <button class="secondary-btn" style="width:auto;padding:6px 14px;margin:0" onclick="endAttack()">End Battle</button>
+</div>
+
+<!-- ARMY BAR (attack mode) -->
+<div id="army-bar"></div>
+
+<!-- BOTTOM BAR -->
+<div id="bottom-bar">
+  <div class="action-btn" onclick="openShop()">
+    <span class="btn-icon">🏗️</span>
+    <span class="btn-label">BUILD</span>
+  </div>
+  <div class="action-btn" onclick="openBarracks()">
+    <span class="btn-icon">⚗️</span>
+    <span class="btn-label">TROOPS</span>
+  </div>
+  <div class="action-btn" id="attack-btn" onclick="startAttackFlow()">
+    <span class="btn-icon">⚔️</span>
+    <span class="btn-label">ATTACK</span>
+  </div>
+  <div class="action-btn" onclick="openUpgrades()">
+    <span class="btn-icon">⬆️</span>
+    <span class="btn-label">UPGRADE</span>
+  </div>
+  <div class="action-btn" onclick="openClan()">
+    <span class="btn-icon">🛡️</span>
+    <span class="btn-label">CLAN</span>
+  </div>
+</div>
+
+<!-- TOOLTIP -->
+<div id="tooltip">
+  <div class="tt-name" id="tt-name"></div>
+  <div class="tt-row"><span>HP</span><span id="tt-hp"></span></div>
+  <div class="tt-row"><span>Level</span><span id="tt-level"></span></div>
+  <div class="tt-row" id="tt-dmg-row"><span>DPS</span><span id="tt-dmg"></span></div>
+</div>
+
+<!-- NOTIFICATION -->
+<div id="notif" id="notif"></div>
+
+<script>
+// ════════════════════════════════════════════════════════
+// PRODUCTION CLAN WARS GAME
+// ════════════════════════════════════════════════════════
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// ─── CONSTANTS ───────────────────────────────────────────
+const TILE = 36;
+const COLS = 44;
+const ROWS = 44;
+let camX = 0, camY = 0;
+let isDragging = false, dragStart = {x:0,y:0}, camStart = {x:0,y:0};
+
+// ─── GAME STATE ───────────────────────────────────────────
+const state = {
+  mode: 'base', // 'base' | 'place' | 'attack'
+  resources: { gold: 25000, elixir: 20000, dark: 150, gems: 80, trophies: 420 },
+  caps: { gold: 500000, elixir: 500000, dark: 5000 },
+  production: { gold: 8, elixir: 6, dark: 0.2 }, // per second
+  buildings: [],
+  troops: { barbarian: 20, archer: 15, giant: 5, goblin: 8, wallbreaker: 4, wizard: 3 },
+  selectedTroop: 'barbarian',
+  placingBuilding: null,
+  attackBuildings: [],
+  attackTroops: [],
+  attackTimer: 180,
+  attackRunning: false,
+  attackInterval: null,
+  stars: 0,
+  particles: [],
+  floatTexts: [],
+  trophies: 420,
+};
+
+// ─── BUILDING DEFINITIONS ─────────────────────────────────
+const BUILDINGS = {
+  townhall:      { label:'Town Hall',       icon:'🏰', color:'#b5631a', border:'#e8a000', w:4, h:4, hp:3000, isDefense:false, cost:{gold:0},      prod:{} },
+  goldmine:      { label:'Gold Mine',       icon:'⛏️',  color:'#c89a20', border:'#f5c842', w:3, h:3, hp:400,  isDefense:false, cost:{gold:150},    prod:{gold:2} },
+  elixircol:     { label:'Elixir Pump',     icon:'🧪',  color:'#7b2f9e', border:'#e040fb', w:3, h:3, hp:400,  isDefense:false, cost:{gold:200},    prod:{elixir:2} },
+  darkelixirdrill:{ label:'Dark Drill',     icon:'🔮',  color:'#3949ab', border:'#5c6bc0', w:3, h:3, hp:500,  isDefense:false, cost:{gold:1000},   prod:{dark:0.1} },
+  goldstorage:   { label:'Gold Storage',    icon:'💰',  color:'#a87800', border:'#f5c842', w:3, h:3, hp:1200, isDefense:false, cost:{gold:300},    prod:{} },
+  elixirstorage: { label:'Elixir Storage',  icon:'💜',  color:'#6a1b9a', border:'#e040fb', w:3, h:3, hp:1200, isDefense:false, cost:{gold:300},    prod:{} },
+  cannon:        { label:'Cannon',          icon:'💣',  color:'#424242', border:'#757575', w:2, h:2, hp:650,  isDefense:true,  cost:{gold:500},    damage:45, range:8, aps:0.9 },
+  archertower:   { label:'Archer Tower',    icon:'🏹',  color:'#5d3a1a', border:'#8d6e63', w:2, h:2, hp:520,  isDefense:true,  cost:{gold:1000},   damage:25, range:11,aps:1.5 },
+  mortar:        { label:'Mortar',          icon:'💥',  color:'#37474f', border:'#607d8b', w:3, h:3, hp:400,  isDefense:true,  cost:{gold:2000},   damage:25, range:12,aps:0.2,splash:2 },
+  airbomb:       { label:'Air Defense',     icon:'🚀',  color:'#1a237e', border:'#3949ab', w:2, h:2, hp:800,  isDefense:true,  cost:{gold:4000},   damage:80, range:9, aps:0.5 },
+  armycamp:      { label:'Army Camp',       icon:'⛺',  color:'#6d4c41', border:'#a1887f', w:4, h:4, hp:1000, isDefense:false, cost:{elixir:800},  prod:{} },
+  barracks:      { label:'Barracks',        icon:'🛖',  color:'#4e342e', border:'#795548', w:3, h:3, hp:500,  isDefense:false, cost:{gold:400},    prod:{} },
+  spellfactory:  { label:'Spell Factory',   icon:'✨',  color:'#1a237e', border:'#7986cb', w:3, h:3, hp:600,  isDefense:false, cost:{elixir:2000}, prod:{} },
+  wall:          { label:'Wall',            icon:'🧱',  color:'#9e9e9e', border:'#bdbdbd', w:1, h:1, hp:2000, isDefense:false, cost:{gold:50},     prod:{} },
+  builderhut:    { label:"Builder's Hut",   icon:'🔨',  color:'#795548', border:'#a1887f', w:2, h:2, hp:250,  isDefense:false, cost:{gems:250},    prod:{} },
+};
+
+// ─── TROOP DEFINITIONS ────────────────────────────────────
+const TROOPS = {
+  barbarian:   { label:'Barbarian',    icon:'⚔️',  color:'#f5a623', size:10, hp:120, dmg:25,  spd:70,  aps:1.0, range:22, cost:{elixir:50}  },
+  archer:      { label:'Archer',       icon:'🏹',  color:'#d070d0', size:9,  hp:70,  dmg:18,  spd:55,  aps:1.2, range:85, cost:{elixir:60}  },
+  giant:       { label:'Giant',        icon:'🗿',  color:'#e07030', size:16, hp:750, dmg:50,  spd:35,  aps:0.5, range:25, cost:{elixir:150} },
+  goblin:      { label:'Goblin',       icon:'👺',  color:'#50c050', size:9,  hp:60,  dmg:28,  spd:90,  aps:1.5, range:18, cost:{elixir:40}  },
+  wallbreaker: { label:'Wall Breaker', icon:'💣',  color:'#888',    size:9,  hp:60,  dmg:250, spd:65,  aps:0.5, range:12, cost:{elixir:80}  },
+  wizard:      { label:'Wizard',       icon:'🧙',  color:'#6060e0', size:11, hp:200, dmg:75,  spd:45,  aps:0.8, range:80, cost:{elixir:300}, splash:1.5 },
+};
+
+// ─── RESIZE ───────────────────────────────────────────────
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  // Center the map
+  const mapW = COLS * TILE, mapH = ROWS * TILE;
+  camX = (canvas.width - mapW) / 2;
+  camY = (canvas.height - mapH) / 2 - 30;
+}
+window.addEventListener('resize', () => { resize(); });
+resize();
+
+// Center camera
+camX = (canvas.width - COLS * TILE) / 2;
+camY = (canvas.height - ROWS * TILE) / 2 - 30;
+
+// ─── PLACE DEFAULT BASE ───────────────────────────────────
+function placeDefault() {
+  const B = (type, col, row, lvl=1) => {
+    const d = BUILDINGS[type];
+    state.buildings.push({
+      id: Math.random().toString(36).slice(2),
+      type, col, row,
+      hp: d.hp * lvl, maxHp: d.hp * lvl,
+      level: lvl,
+      destroyed: false,
+      attackCooldown: 0,
+      glowTimer: 0,
+      upgrading: false,
+      upgradeProgress: 0,
+    });
+  };
+
+  // Town Hall center
+  B('townhall', 20, 19, 8);
+
+  // Gold
+  B('goldmine', 10, 10, 5); B('goldmine', 28, 10, 5);
+  B('goldstorage', 14, 8, 7); B('goldstorage', 24, 8, 7);
+
+  // Elixir
+  B('elixircol', 10, 28, 5); B('elixircol', 30, 26, 5);
+  B('elixirstorage', 14, 30, 7); B('elixirstorage', 26, 28, 7);
+
+  // Dark
+  B('darkelixirdrill', 20, 10, 3);
+
+  // Defenses
+  B('cannon', 16, 16, 8); B('cannon', 27, 22, 8); B('cannon', 16, 26, 7);
+  B('archertower', 20, 14, 9); B('archertower', 25, 17, 9); B('archertower', 18, 28, 8);
+  B('mortar', 23, 24, 6); B('mortar', 13, 20, 5);
+  B('airbomb', 28, 14, 4);
+
+  // Army
+  B('armycamp', 8, 18, 6); B('barracks', 31, 18, 8);
+  B('spellfactory', 31, 10, 3);
+  B('builderhut', 8, 28);
+
+  // Walls — ring around core
+  const wallRing = [
+    [15,14],[16,14],[17,14],[18,14],[19,14],[20,14],[21,14],[22,14],[23,14],[24,14],[25,14],[26,14],[27,14],
+    [15,30],[16,30],[17,30],[18,30],[19,30],[20,30],[21,30],[22,30],[23,30],[24,30],[25,30],[26,30],[27,30],
+    [15,15],[15,16],[15,17],[15,18],[15,19],[15,20],[15,21],[15,22],[15,23],[15,24],[15,25],[15,26],[15,27],[15,28],[15,29],
+    [27,15],[27,16],[27,17],[27,18],[27,19],[27,20],[27,21],[27,22],[27,23],[27,24],[27,25],[27,26],[27,27],[27,28],[27,29],
+  ];
+  wallRing.forEach(([c,r]) => B('wall',c,r,8));
+}
+
+placeDefault();
+
+// ─── GRID HELPERS ─────────────────────────────────────────
+function isFree(col, row, w, h, excludeId=null) {
+  for (let r=row;r<row+h;r++) for (let c=col;c<col+w;c++) {
+    if (c<0||c>=COLS||r<0||r>=ROWS) return false;
+    if (state.buildings.some(b => b.id!==excludeId && !b.destroyed &&
+        c>=b.col && c<b.col+BUILDINGS[b.type].w &&
+        r>=b.row && r<b.row+BUILDINGS[b.type].h)) return false;
+  }
+  return true;
+}
+
+function worldToCell(wx, wy) {
+  return { col: Math.floor((wx - camX) / TILE), row: Math.floor((wy - camY) / TILE) };
+}
+
+function cellToWorld(col, row) {
+  return { x: col * TILE + camX, y: row * TILE + camY };
+}
+
+// ─── RENDER ───────────────────────────────────────────────
+function renderGame(ts) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawBackground();
+  drawGrid();
+  drawBuildings(ts);
+  if (state.mode === 'place') drawGhost();
+  if (state.mode === 'attack') drawTroops();
+  drawParticles();
+}
+
+function drawBackground() {
+  // Gradient grass
+  const grd = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+  grd.addColorStop(0, '#4a9a3a');
+  grd.addColorStop(1, '#3a8a2a');
+  ctx.fillStyle = grd;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Map border / water
+  const mapX = camX - 12, mapY = camY - 12;
+  const mapW = COLS*TILE + 24, mapH = ROWS*TILE + 24;
+
+  ctx.fillStyle = '#3388cc';
+  ctx.beginPath();
+  ctx.roundRect(mapX-20, mapY-20, mapW+40, mapH+40, 12);
+  ctx.fill();
+
+  // Map grass
+  const mapGrd = ctx.createLinearGradient(camX, camY, camX+COLS*TILE, camY+ROWS*TILE);
+  mapGrd.addColorStop(0, '#5db85d');
+  mapGrd.addColorStop(0.5, '#58b058');
+  mapGrd.addColorStop(1, '#52a852');
+  ctx.fillStyle = mapGrd;
+  ctx.fillRect(camX, camY, COLS*TILE, ROWS*TILE);
+
+  // Subtle grass texture dots
+  ctx.fillStyle = 'rgba(0,0,0,0.04)';
+  for (let i=0;i<80;i++) {
+    const x = camX + (i*137.5%1)*COLS*TILE;
+    const y = camY + (i*97.3%1)*ROWS*TILE;
+    ctx.beginPath();
+    ctx.arc(x,y,3,0,Math.PI*2);
+    ctx.fill();
+  }
+}
+
+function drawGrid() {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(0,0,0,0.07)';
+  ctx.lineWidth = 0.5;
+  for (let c=0;c<=COLS;c++) {
+    const x = c*TILE+camX;
+    ctx.beginPath(); ctx.moveTo(x,camY); ctx.lineTo(x,camY+ROWS*TILE); ctx.stroke();
+  }
+  for (let r=0;r<=ROWS;r++) {
+    const y = r*TILE+camY;
+    ctx.beginPath(); ctx.moveTo(camX,y); ctx.lineTo(camX+COLS*TILE,y); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawBuildings(ts) {
+  const list = state.mode==='attack' ? state.attackBuildings : state.buildings;
+
+  // Sort: walls behind others
+  const sorted = [...list].sort((a,b) => {
+    const aw = a.type==='wall'?0:1, bw = b.type==='wall'?0:1;
+    return aw-bw || (a.row+BUILDINGS[a.type].h) - (b.row+BUILDINGS[b.type].h);
+  });
+
+  for (const b of sorted) {
+    if (b.destroyed) continue;
+    const def = BUILDINGS[b.type];
+    const wx = b.col*TILE+camX, wy = b.row*TILE+camY;
+    const pw = def.w*TILE, ph = def.h*TILE;
+    const pct = b.hp / b.maxHp;
+
+    ctx.save();
+
+    // Shadow
+    ctx.shadowColor = 'rgba(0,0,0,0.3)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 3;
+
+    // Glow for defenses under attack
+    if (b.glowTimer > 0) {
+      ctx.shadowColor = '#ff6644';
+      ctx.shadowBlur = 20;
+      b.glowTimer -= 0.016;
+    }
+
+    // Base rect
+    const r = b.type==='wall'?2:8;
+    ctx.beginPath();
+    ctx.roundRect(wx+2, wy+2, pw-4, ph-4, r);
+    ctx.fillStyle = def.color;
+    ctx.fill();
+
+    // Top highlight
+    const topGrd = ctx.createLinearGradient(wx, wy, wx, wy+ph*0.5);
+    topGrd.addColorStop(0, 'rgba(255,255,255,0.2)');
+    topGrd.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = topGrd;
+    ctx.fill();
+
+    // Border
+    ctx.strokeStyle = def.border;
+    ctx.lineWidth = b.type==='wall'?1.5:2;
+    ctx.stroke();
+
+    ctx.shadowBlur = 0; ctx.shadowColor = 'transparent'; ctx.shadowOffsetY = 0;
+
+    // Icon
+    if (b.type !== 'wall') {
+      ctx.font = `${Math.min(pw, ph)*0.45}px serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(def.icon, wx+pw/2, wy+ph/2 - 2);
+
+      // Level badge
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.beginPath();
+      ctx.roundRect(wx+4, wy+ph-16, 18, 13, 4);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 9px Nunito';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`Lv${b.level}`, wx+13, wy+ph-9);
+    } else {
+      // Wall pattern
+      ctx.fillStyle = def.border;
+      ctx.font = '10px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🧱', wx+pw/2, wy+ph/2);
+    }
+
+    // HP bar (only if damaged)
+    if (pct < 1) {
+      const barY = wy - 7;
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.beginPath(); ctx.roundRect(wx, barY, pw, 4, 2); ctx.fill();
+      ctx.fillStyle = pct>0.6?'#4caf50':pct>0.3?'#ff9800':'#f44336';
+      ctx.beginPath(); ctx.roundRect(wx, barY, pw*pct, 4, 2); ctx.fill();
+    }
+
+    // Upgrade bar
+    if (b.upgrading) {
+      ctx.fillStyle = 'rgba(245,200,66,0.3)';
+      ctx.beginPath(); ctx.roundRect(wx, wy+ph+2, pw*b.upgradeProgress, 3, 1); ctx.fill();
+    }
+
+    ctx.restore();
+  }
+}
+
+function drawGhost() {
+  if (!mouseCell) return;
+  const pb = state.placingBuilding;
+  if (!pb) return;
+  const def = BUILDINGS[pb];
+  const { col, row } = mouseCell;
+  const wx = col*TILE+camX, wy = row*TILE+camY;
+  const pw = def.w*TILE, ph = def.h*TILE;
+  const free = isFree(col, row, def.w, def.h);
+
+  ctx.save();
+  ctx.globalAlpha = 0.7;
+  ctx.fillStyle = free ? 'rgba(100,220,100,0.4)' : 'rgba(220,60,60,0.4)';
+  ctx.strokeStyle = free ? '#4caf50' : '#f44336';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([4,3]);
+  ctx.beginPath();
+  ctx.roundRect(wx, wy, pw, ph, 6);
+  ctx.fill(); ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.font = `${Math.min(pw,ph)*0.5}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fff';
+  ctx.globalAlpha = 0.9;
+  ctx.fillText(def.icon, wx+pw/2, wy+ph/2);
+  ctx.restore();
+}
+
+function drawTroops() {
+  for (const t of state.attackTroops) {
+    if (t.hp <= 0) continue;
+    const pct = t.hp / t.maxHp;
+    const def = TROOPS[t.type];
+
+    ctx.save();
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.beginPath();
+    ctx.ellipse(t.x, t.y + def.size - 2, def.size*0.8, def.size*0.3, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    // Body circle
+    ctx.shadowColor = def.color;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(t.x, t.y, def.size, 0, Math.PI*2);
+    const tGrd = ctx.createRadialGradient(t.x-def.size*0.3, t.y-def.size*0.3, 0, t.x, t.y, def.size);
+    tGrd.addColorStop(0, lighten(def.color, 40));
+    tGrd.addColorStop(1, def.color);
+    ctx.fillStyle = tGrd;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+
+    // Icon
+    ctx.font = `${def.size}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(def.icon, t.x, t.y);
+
+    // HP bar
+    const bw = def.size * 2.5;
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.beginPath(); ctx.roundRect(t.x-bw/2, t.y-def.size-7, bw, 3, 1); ctx.fill();
+    ctx.fillStyle = pct>0.5?'#4caf50':pct>0.25?'#ff9800':'#f44336';
+    ctx.beginPath(); ctx.roundRect(t.x-bw/2, t.y-def.size-7, bw*pct, 3, 1); ctx.fill();
+
+    ctx.restore();
+  }
+}
+
+function drawParticles() {
+  state.particles = state.particles.filter(p => p.life > 0);
+  for (const p of state.particles) {
+    ctx.save();
+    ctx.globalAlpha = p.life / p.maxLife;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+    ctx.fill();
+    p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.life--;
+    ctx.restore();
+  }
+}
+
+function lighten(hex, amount) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.min(255, (n>>16)+amount);
+  const g = Math.min(255, ((n>>8)&0xff)+amount);
+  const b = Math.min(255, (n&0xff)+amount);
+  return `rgb(${r},${g},${b})`;
+}
+
+// ─── PARTICLES ────────────────────────────────────────────
+function spawnParticles(x, y, color, count=8) {
+  for (let i=0; i<count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = Math.random() * 3 + 1;
+    state.particles.push({
+      x, y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed - 2,
+      r: Math.random()*3+1, color,
+      life: 25+Math.random()*20, maxLife: 45,
+    });
+  }
+}
+
+// ─── FLOAT TEXT ───────────────────────────────────────────
+function spawnFloat(x, y, text, color='#ff6644') {
+  const el = document.createElement('div');
+  el.className = 'float-text';
+  el.textContent = text;
+  el.style.cssText = `left:${x-20}px;top:${y-20}px;color:${color}`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1200);
+}
+
+// ─── NOTIFICATION ─────────────────────────────────────────
+function showNotif(text, duration=2500) {
+  const el = document.getElementById('notif');
+  el.textContent = text;
+  el.style.display = 'block';
+  clearTimeout(el._timeout);
+  el._timeout = setTimeout(() => { el.style.display='none'; }, duration);
+}
+
+// ─── GAME LOOP ────────────────────────────────────────────
+let lastTs = 0;
+let productionAccum = 0;
+function loop(ts) {
+  const delta = (ts - lastTs) / 1000;
+  lastTs = ts;
+
+  // Resource production
+  productionAccum += delta;
+  if (productionAccum >= 1) {
+    productionAccum = 0;
+    for (const [r, rate] of Object.entries(state.production)) {
+      state.resources[r] = Math.min(state.caps[r]||999999, state.resources[r] + rate);
+    }
+    updateHUD();
+  }
+
+  // Attack phase
+  if (state.attackRunning) {
+    state.attackTimer -= delta;
+    if (state.attackTimer <= 0) { state.attackTimer = 0; endAttack(); }
+    updateAttackHUD();
+    updateTroops(delta);
+    updateDefenses(delta);
+    checkAttackVictory();
+  }
+
+  renderGame(ts);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ─── HUD UPDATE ───────────────────────────────────────────
+function updateHUD() {
+  const fmt = n => n >= 1000000 ? (n/1000000).toFixed(1)+'M' : n >= 1000 ? (n/1000).toFixed(1)+'K' : Math.floor(n).toString();
+  document.getElementById('res-gold').textContent = fmt(state.resources.gold);
+  document.getElementById('res-elixir').textContent = fmt(state.resources.elixir);
+  document.getElementById('res-dark').textContent = fmt(state.resources.dark);
+  document.getElementById('res-trophies').textContent = state.resources.trophies;
+}
+updateHUD();
+
+function updateAttackHUD() {
+  const s = Math.ceil(state.attackTimer);
+  const m = Math.floor(s/60), sec = s%60;
+  document.getElementById('attack-timer').textContent = `${m}:${sec.toString().padStart(2,'0')}`;
+
+  const all = state.attackBuildings.length;
+  const dead = state.attackBuildings.filter(b=>b.destroyed||b.hp<=0).length;
+  const pct = all ? Math.round(dead/all*100) : 0;
+  document.getElementById('attack-pct').textContent = pct+'%';
+
+  const thDead = state.attackBuildings.find(b=>b.type==='townhall')?.hp <= 0;
+  let stars = 0;
+  if (thDead) stars++;
+  if (pct>=50) stars++;
+  if (pct>=100) stars++;
+  state.stars = stars;
+
+  const starStr = '⭐'.repeat(stars) + '☆'.repeat(3-stars);
+  document.getElementById('attack-stars').textContent = starStr;
+}
+
+// ─── ATTACK SYSTEM ────────────────────────────────────────
+function updateTroops(delta) {
+  for (const t of state.attackTroops) {
+    if (t.hp <= 0) continue;
+    t.attackCooldown = Math.max(0, t.attackCooldown - delta);
+
+    // Find target
+    if (!t.target || t.target.destroyed || t.target.hp <= 0) {
+      t.target = findTarget(t);
+    }
+
+    if (!t.target) continue;
+
+    const tx = t.target.col * TILE + camX + BUILDINGS[t.target.type].w * TILE / 2;
+    const ty = t.target.row * TILE + camY + BUILDINGS[t.target.type].h * TILE / 2;
+    const dx = tx - t.x, dy = ty - t.y;
+    const dist = Math.sqrt(dx*dx+dy*dy);
+    const def = TROOPS[t.type];
+
+    if (dist <= def.range) {
+      // Attack
+      if (t.attackCooldown <= 0) {
+        t.target.hp -= def.dmg;
+        t.attackCooldown = 1 / def.aps;
+        spawnParticles(tx, ty, '#ff6644', 5);
+
+        if (t.target.hp <= 0) {
+          t.target.destroyed = true;
+          t.target.hp = 0;
+          spawnParticles(tx, ty, '#ff9800', 15);
+          spawnFloat(tx, ty, '💥 Destroyed!', '#ff9800');
+        }
+      }
+    } else {
+      // Move
+      const spd = def.spd * delta;
+      t.x += (dx/dist)*spd;
+      t.y += (dy/dist)*spd;
+    }
+  }
+
+  // Remove dead
+  state.attackTroops = state.attackTroops.filter(t => t.hp > 0);
+}
+
+function findTarget(troop) {
+  const alive = state.attackBuildings.filter(b => !b.destroyed && b.hp > 0);
+  if (!alive.length) return null;
+  const def = TROOPS[troop.type];
+
+  // Target preferences
+  let candidates = alive;
+  if (def === TROOPS.giant) {
+    const defenses = alive.filter(b => BUILDINGS[b.type].isDefense);
+    if (defenses.length) candidates = defenses;
+  }
+  if (def === TROOPS.goblin) {
+    const resources = alive.filter(b => ['goldmine','elixircol','goldstorage','elixirstorage'].includes(b.type));
+    if (resources.length) candidates = resources;
+  }
+  if (def === TROOPS.wallbreaker) {
+    const walls = alive.filter(b => b.type === 'wall');
+    if (walls.length) candidates = walls;
+  }
+
+  // Nearest
+  let nearest = null, minD = Infinity;
+  for (const b of candidates) {
+    const bx = b.col*TILE+camX+BUILDINGS[b.type].w*TILE/2;
+    const by = b.row*TILE+camY+BUILDINGS[b.type].h*TILE/2;
+    const d = Math.hypot(bx-troop.x, by-troop.y);
+    if (d < minD) { minD=d; nearest=b; }
+  }
+  return nearest;
+}
+
+function updateDefenses(delta) {
+  for (const b of state.attackBuildings) {
+    if (b.destroyed || b.hp<=0) continue;
+    const def = BUILDINGS[b.type];
+    if (!def.isDefense) continue;
+
+    b.attackCooldown = Math.max(0, (b.attackCooldown||0) - delta);
+    if (b.attackCooldown > 0) continue;
+
+    const rangeInPx = def.range * TILE;
+    const bx = b.col*TILE+camX+def.w*TILE/2;
+    const by = b.row*TILE+camY+def.h*TILE/2;
+
+    let nearest = null, minD = Infinity;
+    for (const t of state.attackTroops) {
+      if (t.hp<=0) continue;
+      const d = Math.hypot(t.x-bx, t.y-by);
+      if (d < rangeInPx && d < minD) { minD=d; nearest=t; }
+    }
+
+    if (nearest) {
+      nearest.hp -= def.damage;
+      b.attackCooldown = 1 / def.aps;
+      b.glowTimer = 0.3;
+      spawnParticles(nearest.x, nearest.y, '#ff3333', 4);
+      if (nearest.hp <= 0) {
+        nearest.hp = 0;
+        spawnFloat(nearest.x, nearest.y, '💀', '#ff4444');
+      }
+    }
+  }
+}
+
+function checkAttackVictory() {
+  const alive = state.attackBuildings.filter(b => !b.destroyed && b.hp > 0);
+  if (alive.length === 0 && state.attackRunning) {
+    setTimeout(endAttack, 500);
+  }
+}
+
+// ─── MOUSE / TOUCH ────────────────────────────────────────
+let mouseCell = null;
+let mouseX = 0, mouseY = 0;
+let hoveredBuilding = null;
+
+canvas.addEventListener('mousemove', e => {
+  mouseX = e.clientX; mouseY = e.clientY;
+  const c = worldToCell(e.clientX, e.clientY);
+  mouseCell = c;
+
+  if (isDragging) {
+    camX = camStart.x + (e.clientX - dragStart.x);
+    camY = camStart.y + (e.clientY - dragStart.y);
+    return;
+  }
+
+  if (state.mode === 'base') {
+    hoveredBuilding = null;
+    const { col, row } = worldToCell(e.clientX, e.clientY);
+    for (const b of state.buildings) {
+      const def = BUILDINGS[b.type];
+      if (col>=b.col && col<b.col+def.w && row>=b.row && row<b.row+def.h) {
+        hoveredBuilding = b;
+        break;
+      }
+    }
+    updateTooltip(e);
+  }
+});
+
+canvas.addEventListener('mousedown', e => {
+  if (e.button === 1 || e.button === 2) {
+    isDragging = true;
+    dragStart = { x: e.clientX, y: e.clientY };
+    camStart = { x: camX, y: camY };
+    return;
+  }
+  isDragging = true;
+  dragStart = { x: e.clientX, y: e.clientY };
+  camStart = { x: camX, y: camY };
+});
+
+canvas.addEventListener('mouseup', e => {
+  if (!isDragging) return;
+  const moved = Math.hypot(e.clientX-dragStart.x, e.clientY-dragStart.y) > 4;
+  isDragging = false;
+
+  if (!moved) {
+    handleClick(e.clientX, e.clientY);
+  }
+});
+
+canvas.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  if (state.mode === 'place') cancelPlace();
+});
+
+function handleClick(x, y) {
+  const { col, row } = worldToCell(x, y);
+
+  if (state.mode === 'place') {
+    const pb = state.placingBuilding;
+    const def = BUILDINGS[pb];
+    if (!isFree(col, row, def.w, def.h)) {
+      showNotif('⛔ Cannot place here — space is occupied!');
+      canvas.style.animation = 'shake 0.3s ease';
+      setTimeout(()=>canvas.style.animation='',300);
+      return;
+    }
+    const cost = def.cost;
+    for (const [r, amt] of Object.entries(cost)) {
+      if (state.resources[r] < amt) {
+        showNotif(`❌ Not enough ${r}!`);
+        return;
+      }
+    }
+    for (const [r, amt] of Object.entries(cost)) state.resources[r] -= amt;
+    updateHUD();
+
+    state.buildings.push({
+      id: Math.random().toString(36).slice(2),
+      type: pb, col, row,
+      hp: def.hp, maxHp: def.hp,
+      level: 1, destroyed: false,
+      attackCooldown: 0, glowTimer: 0,
+      upgrading: false, upgradeProgress: 0,
+    });
+
+    spawnParticles(x, y, '#4caf50', 12);
+    showNotif(`✅ ${def.label} placed!`);
+    cancelPlace();
+    return;
+  }
+
+  if (state.mode === 'attack') {
+    deployTroop(x, y);
+    return;
+  }
+}
+
+function updateTooltip(e) {
+  const tt = document.getElementById('tooltip');
+  if (hoveredBuilding) {
+    const b = hoveredBuilding;
+    const def = BUILDINGS[b.type];
+    document.getElementById('tt-name').textContent = `${def.icon} ${def.label}`;
+    document.getElementById('tt-hp').textContent = `${Math.ceil(b.hp)} / ${b.maxHp}`;
+    document.getElementById('tt-level').textContent = `${b.level}`;
+    const dmgRow = document.getElementById('tt-dmg-row');
+    if (def.isDefense) {
+      dmgRow.style.display = 'flex';
+      document.getElementById('tt-dmg').textContent = `${def.damage * def.aps}/s`;
+    } else dmgRow.style.display = 'none';
+
+    tt.style.display = 'block';
+    tt.style.left = (e.clientX + 14) + 'px';
+    tt.style.top = (e.clientY - 20) + 'px';
+  } else {
+    tt.style.display = 'none';
+  }
+}
+
+// Wheel zoom (clamp camera)
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  camX -= e.deltaX * 0.5;
+  camY -= e.deltaY * 0.5;
+});
+
+// ─── SHOP ─────────────────────────────────────────────────
+function openShop() {
+  if (state.mode === 'attack') return;
+  const items = Object.entries(BUILDINGS).filter(([k]) => k !== 'townhall');
+  let html = `<div style="position:relative"><h2>🏗️ Build Menu</h2><button class="panel-close" onclick="closePanel()">✕</button>`;
+  html += `<div class="shop-grid">`;
+  for (const [key, def] of items) {
+    const costStr = Object.entries(def.cost).map(([r,v])=>`${v.toLocaleString()} ${r}`).join(', ') || 'Free';
+    html += `
+      <div class="shop-item" onclick="selectBuild('${key}')">
+        <div class="s-icon">${def.icon}</div>
+        <div class="s-name">${def.label}</div>
+        <div class="s-cost">💰 ${costStr}</div>
+        <div class="s-size">${def.w}×${def.h} tiles</div>
+      </div>`;
+  }
+  html += `</div></div>`;
+  showPanel(html);
+}
+
+function selectBuild(type) {
+  closePanel();
+  state.mode = 'place';
+  state.placingBuilding = type;
+  document.body.classList.add('placing');
+  showNotif(`📍 Click on the map to place ${BUILDINGS[type].label}. Right-click to cancel.`);
+}
+
+function cancelPlace() {
+  state.mode = 'base';
+  state.placingBuilding = null;
+  document.body.classList.remove('placing');
+}
+
+// ─── BARRACKS ─────────────────────────────────────────────
+function openBarracks() {
+  if (state.mode === 'attack') return;
+  let troopCards = '';
+  for (const [key, def] of Object.entries(TROOPS)) {
+    const count = state.troops[key] || 0;
+    const costStr = Object.entries(def.cost).map(([r,v])=>`${v} ${r}`).join(', ');
+    troopCards += `
+      <div class="troop-card" onclick="trainTroop('${key}')">
+        <span class="t-count">${count}</span>
+        <div class="t-icon">${def.icon}</div>
+        <div class="t-name">${def.label}</div>
+        <div class="t-cost">🟣 ${costStr}</div>
+        <div class="t-stats">HP:${def.hp} DMG:${def.dmg} SPD:${def.spd}</div>
+      </div>`;
+  }
+
+  showPanel(`
+    <div style="position:relative">
+      <h2>⚗️ Barracks</h2>
+      <button class="panel-close" onclick="closePanel()">✕</button>
+      <div class="troop-grid">${troopCards}</div>
+      <p style="color:var(--text-secondary);font-size:12px;text-align:center;margin-top:8px">
+        Click a troop card to train one unit
+      </p>
+    </div>`);
+}
+
+function trainTroop(type) {
+  const def = TROOPS[type];
+  for (const [r, amt] of Object.entries(def.cost)) {
+    if (state.resources[r] < amt) { showNotif(`❌ Need ${amt} ${r} to train ${def.label}!`); return; }
+  }
+  for (const [r, amt] of Object.entries(def.cost)) state.resources[r] -= amt;
+  state.troops[type] = (state.troops[type]||0) + 1;
+  updateHUD();
+  showNotif(`✅ ${def.label} trained! (${state.troops[type]} ready)`);
+  closePanel();
+  openBarracks(); // refresh
+}
+
+// ─── ATTACK ───────────────────────────────────────────────
+function startAttackFlow() {
+  if (state.mode === 'attack') return;
+  const totalTroops = Object.values(state.troops).reduce((a,b)=>a+b,0);
+  if (totalTroops === 0) { showNotif('⚠️ Train some troops first!'); return; }
+
+  showPanel(`
+    <div style="position:relative">
+      <h2>⚔️ Find a Match</h2>
+      <button class="panel-close" onclick="closePanel()">✕</button>
+      <div style="text-align:center;padding:20px 0">
+        <div style="font-size:48px;margin-bottom:12px;animation:spin 2s linear infinite;display:inline-block">🔍</div>
+        <p style="color:var(--text-secondary);margin-bottom:20px">Searching for an enemy village...</p>
+        <div style="background:rgba(245,200,66,0.1);border:1px solid var(--ui-border);border-radius:12px;padding:12px;margin-bottom:16px">
+          <p style="font-weight:800">Your Army</p>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px">
+            ${Object.entries(state.troops).filter(([,v])=>v>0).map(([k,v])=>`<span style="background:rgba(224,64,251,0.2);border-radius:20px;padding:3px 10px;font-size:13px">${TROOPS[k].icon}×${v}</span>`).join('')}
+          </div>
+        </div>
+      </div>
+      <button class="big-btn" onclick="beginAttack()">⚔️ Attack Now!</button>
+      <button class="secondary-btn" onclick="closePanel()">Cancel</button>
+    </div>`);
+}
+
+function beginAttack() {
+  closePanel();
+
+  // Build enemy base layout
+  const enemyLayouts = [
+    [
+      {type:'townhall',col:19,row:18},{type:'cannon',col:14,row:13},{type:'cannon',col:25,row:23},
+      {type:'archertower',col:20,row:12},{type:'archertower',col:26,row:14},{type:'mortar',col:22,row:23},
+      {type:'goldmine',col:9,row:9},{type:'goldmine',col:29,row:9},{type:'elixircol',col:9,row:27},{type:'elixircol',col:29,row:27},
+      {type:'goldstorage',col:13,row:7},{type:'elixirstorage',col:25,row:7},
+      {type:'armycamp',col:8,row:17},{type:'barracks',col:31,row:17},
+      {type:'wall',col:16,row:14},{type:'wall',col:17,row:14},{type:'wall',col:18,row:14},{type:'wall',col:19,row:14},
+      {type:'wall',col:20,row:14},{type:'wall',col:21,row:14},{type:'wall',col:22,row:14},{type:'wall',col:23,row:14},{type:'wall',col:24,row:14},
+      {type:'wall',col:16,row:25},{type:'wall',col:17,row:25},{type:'wall',col:18,row:25},{type:'wall',col:19,row:25},
+      {type:'wall',col:20,row:25},{type:'wall',col:21,row:25},{type:'wall',col:22,row:25},{type:'wall',col:23,row:25},{type:'wall',col:24,row:25},
+      {type:'wall',col:16,row:15},{type:'wall',col:16,row:16},{type:'wall',col:16,row:17},{type:'wall',col:16,row:18},
+      {type:'wall',col:16,row:19},{type:'wall',col:16,row:20},{type:'wall',col:16,row:21},{type:'wall',col:16,row:22},{type:'wall',col:16,row:23},{type:'wall',col:16,row:24},
+      {type:'wall',col:24,row:15},{type:'wall',col:24,row:16},{type:'wall',col:24,row:17},{type:'wall',col:24,row:18},
+      {type:'wall',col:24,row:19},{type:'wall',col:24,row:20},{type:'wall',col:24,row:21},{type:'wall',col:24,row:22},{type:'wall',col:24,row:23},{type:'wall',col:24,row:24},
+    ]
+  ];
+
+  const layout = enemyLayouts[0];
+  state.attackBuildings = layout.map(({type, col, row}) => {
+    const def = BUILDINGS[type];
+    return {
+      id: Math.random().toString(36).slice(2),
+      type, col, row,
+      hp: def.hp, maxHp: def.hp,
+      level: Math.floor(Math.random()*4)+5,
+      destroyed: false,
+      attackCooldown: 0, glowTimer: 0,
+    };
+  });
+
+  state.attackTroops = [];
+  state.attackTimer = 180;
+  state.attackRunning = true;
+  state.mode = 'attack';
+  document.body.classList.add('attack-mode');
+
+  // Show attack UI
+  document.getElementById('attack-hud').style.display = 'flex';
+  document.getElementById('bottom-bar').style.display = 'none';
+  document.getElementById('army-bar').style.display = 'flex';
+  updateArmyBar();
+
+  showNotif('⚔️ Battle started! Click the map to deploy troops!');
+}
+
+function deployTroop(x, y) {
+  const type = state.selectedTroop;
+  if (!state.troops[type] || state.troops[type] <= 0) {
+    // Try next available troop
+    const avail = Object.entries(state.troops).find(([,v])=>v>0);
+    if (!avail) { showNotif('⚠️ No troops left!'); return; }
+    state.selectedTroop = avail[0];
+    updateArmyBar();
+    deployTroop(x, y);
+    return;
+  }
+
+  const def = TROOPS[type];
+  const offsetX = (Math.random()-0.5)*TILE;
+  const offsetY = (Math.random()-0.5)*TILE;
+
+  state.attackTroops.push({
+    type, x: x+offsetX, y: y+offsetY,
+    hp: def.hp, maxHp: def.hp,
+    attackCooldown: 0, target: null,
+  });
+
+  state.troops[type]--;
+  spawnParticles(x, y, def.color, 8);
+  updateArmyBar();
+}
+
+function updateArmyBar() {
+  const bar = document.getElementById('army-bar');
+  bar.innerHTML = Object.entries(state.troops)
+    .filter(([,v]) => v > 0)
+    .map(([k,v]) => `
+      <div class="army-troop ${k===state.selectedTroop?'selected':''}" onclick="selectTroop('${k}')">
+        <div class="at-icon">${TROOPS[k].icon}</div>
+        <div class="at-count">×${v}</div>
+      </div>`).join('');
+  if (Object.values(state.troops).every(v=>v===0)) {
+    bar.innerHTML = '<div style="color:var(--text-secondary);font-size:13px;padding:12px">No troops left</div>';
+  }
+}
+
+function selectTroop(type) {
+  state.selectedTroop = type;
+  updateArmyBar();
+}
+
+function endAttack() {
+  if (!state.attackRunning) return;
+  state.attackRunning = false;
+  state.mode = 'base';
+  document.body.classList.remove('attack-mode');
+
+  document.getElementById('attack-hud').style.display = 'none';
+  document.getElementById('bottom-bar').style.display = 'flex';
+  document.getElementById('army-bar').style.display = 'none';
+
+  const all = state.attackBuildings.length;
+  const dead = state.attackBuildings.filter(b=>b.destroyed||b.hp<=0).length;
+  const pct = Math.round(dead/all*100);
+  const thDead = state.attackBuildings.find(b=>b.type==='townhall')?.hp <= 0;
+
+  let stars = 0;
+  if (thDead) stars++;
+  if (pct >= 50) stars++;
+  if (pct >= 100) stars++;
+
+  const loot = { gold: Math.floor(pct * 250 + Math.random()*2000), elixir: Math.floor(pct * 200 + Math.random()*1500) };
+  state.resources.gold = Math.min(state.caps.gold, state.resources.gold + loot.gold);
+  state.resources.elixir = Math.min(state.caps.elixir, state.resources.elixir + loot.elixir);
+  const trophyChange = stars > 0 ? (stars * 8) : -15;
+  state.resources.trophies = Math.max(0, state.resources.trophies + trophyChange);
+  updateHUD();
+
+  const starStr = Array.from({length:3}, (_,i) => i < stars ? `<span class="star-filled" style="animation-delay:${i*0.2}s">⭐</span>` : '<span class="star-empty">☆</span>').join('');
+
+  showPanel(`
+    <div style="position:relative">
+      <h2>⚔️ Battle Results</h2>
+      <div class="stars-display">${starStr}</div>
+      <p style="text-align:center;color:var(--text-secondary);margin-bottom:12px">${pct}% Destroyed</p>
+      <div class="loot-display">
+        <div class="loot-item">🥇 <span>+${loot.gold.toLocaleString()}</span></div>
+        <div class="loot-item">🟣 <span>+${loot.elixir.toLocaleString()}</span></div>
+        <div class="loot-item">🏆 <span style="color:${trophyChange>=0?'#4caf50':'#f44336'}">${trophyChange>0?'+':''}${trophyChange}</span></div>
+      </div>
+      <button class="big-btn" onclick="closePanel()">Continue 🏠</button>
+    </div>`);
+}
+
+// ─── UPGRADES ─────────────────────────────────────────────
+function openUpgrades() {
+  if (state.mode === 'attack') return;
+  const upgradable = state.buildings.filter(b => b.level < 15 && !b.upgrading);
+  if (!upgradable.length) { showNotif('✅ All buildings are at max level!'); return; }
+
+  let rows = upgradable.slice(0,9).map(b => {
+    const def = BUILDINGS[b.type];
+    const cost = Math.floor(def.hp * b.level * 120);
+    const costType = def.cost.elixir ? 'elixir' : 'gold';
+    return `
+      <div style="display:flex;align-items:center;gap:12px;background:rgba(255,255,255,0.04);border:1px solid var(--ui-border);border-radius:10px;padding:10px 12px;cursor:pointer;transition:all .15s"
+           onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--ui-border)'"
+           onclick="upgradeBuilding('${b.id}',${cost},'${costType}')">
+        <span style="font-size:26px">${def.icon}</span>
+        <div style="flex:1">
+          <div style="font-weight:800">${def.label} <span style="color:var(--text-secondary)">Lv${b.level} → ${b.level+1}</span></div>
+          <div style="font-size:11px;color:var(--gold)">💰 ${cost.toLocaleString()} ${costType}</div>
+        </div>
+        <span style="color:var(--text-secondary);font-size:20px">⬆️</span>
+      </div>`;
+  }).join('');
+
+  showPanel(`
+    <div style="position:relative">
+      <h2>⬆️ Upgrade Buildings</h2>
+      <button class="panel-close" onclick="closePanel()">✕</button>
+      <div style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto">${rows}</div>
+    </div>`);
+}
+
+function upgradeBuilding(id, cost, costType) {
+  const b = state.buildings.find(b=>b.id===id);
+  if (!b) return;
+  if (state.resources[costType] < cost) { showNotif(`❌ Not enough ${costType}!`); return; }
+  state.resources[costType] -= cost;
+  updateHUD();
+  b.upgrading = true;
+  b.upgradeProgress = 0;
+  b.level++;
+  b.maxHp = BUILDINGS[b.type].hp * b.level;
+  b.hp = b.maxHp;
+
+  // Animate upgrade completion
+  let prog = 0;
+  const interval = setInterval(() => {
+    prog += 0.02;
+    b.upgradeProgress = Math.min(1, prog);
+    if (prog >= 1) { clearInterval(interval); b.upgrading = false; }
+  }, 50);
+
+  showNotif(`⬆️ ${BUILDINGS[b.type].label} upgraded to Level ${b.level}!`);
+  closePanel();
+}
+
+// ─── CLAN PANEL ───────────────────────────────────────────
+function openClan() {
+  const members = [
+    {name:'WarChief', trophies:2841, icon:'👑'},
+    {name:'DragonSlayer', trophies:2320, icon:'🐉'},
+    {name:'NightRaider', trophies:1980, icon:'🌙'},
+    {name:'You', trophies:state.resources.trophies, icon:'⭐'},
+    {name:'IronShield', trophies:1540, icon:'🛡️'},
+    {name:'StormBringer', trophies:1320, icon:'⚡'},
+  ].sort((a,b)=>b.trophies-a.trophies);
+
+  const rows = members.map((m,i) => `
+    <div style="display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:10px;background:${m.name==='You'?'rgba(245,200,66,0.1)':'rgba(255,255,255,0.03)'}">
+      <span style="color:var(--text-secondary);width:18px;text-align:right;font-size:12px">${i+1}</span>
+      <span style="font-size:22px">${m.icon}</span>
+      <span style="flex:1;font-weight:800">${m.name}</span>
+      <span style="color:var(--gold)">🏆 ${m.trophies}</span>
+    </div>`).join('');
+
+  showPanel(`
+    <div style="position:relative">
+      <h2>🛡️ Clan: Iron Legends</h2>
+      <button class="panel-close" onclick="closePanel()">✕</button>
+      <div style="display:flex;gap:16px;margin-bottom:16px;justify-content:center">
+        <div style="text-align:center;background:rgba(255,255,255,0.05);border-radius:10px;padding:10px 20px">
+          <div style="font-size:24px;font-weight:900;color:var(--gold)">Lv 8</div>
+          <div style="font-size:11px;color:var(--text-secondary)">CLAN LEVEL</div>
+        </div>
+        <div style="text-align:center;background:rgba(255,255,255,0.05);border-radius:10px;padding:10px 20px">
+          <div style="font-size:24px;font-weight:900;color:var(--gold)">6</div>
+          <div style="font-size:11px;color:var(--text-secondary)">MEMBERS</div>
+        </div>
+        <div style="text-align:center;background:rgba(255,255,255,0.05);border-radius:10px;padding:10px 20px">
+          <div style="font-size:24px;font-weight:900;color:var(--gold)">42W</div>
+          <div style="font-size:11px;color:var(--text-secondary)">WAR WINS</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;max-height:280px;overflow-y:auto">${rows}</div>
+    </div>`);
+}
+
+// ─── PANEL SYSTEM ─────────────────────────────────────────
+function showPanel(html) {
+  closePanel();
+  const overlay = document.createElement('div');
+  overlay.className = 'panel-overlay';
+  overlay.id = 'active-panel';
+  overlay.innerHTML = `<div class="panel">${html}</div>`;
+  overlay.addEventListener('click', e => { if (e.target === overlay) closePanel(); });
+  document.body.appendChild(overlay);
+}
+
+function closePanel() {
+  const el = document.getElementById('active-panel');
+  if (el) el.remove();
+}
+
+// ─── KEYBOARD ─────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closePanel();
+    if (state.mode === 'place') cancelPlace();
+  }
+  if (e.key === 'b' || e.key === 'B') openShop();
+  if (e.key === 't' || e.key === 'T') openBarracks();
+});
+
+// ─── SAVE/LOAD (localStorage-free: session only) ──────────
+// State persists while the tab is open
+
+// ─── INIT ─────────────────────────────────────────────────
+showNotif('🏰 Welcome to Clan Wars! Click BUILD to expand your village.');
+</script>
+</body>
+</html>
